@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MindSeek — Choose Your Skill, Master Your Search</title>
+<meta name="description" content="MindSeek 是一个技能驱动的开源 AI 搜索引擎：选择你的技能，掌控你的搜索。内置 8 种专业搜索技能与智能提示词引擎。">
+<link rel="preconnect" href="https://miaoda.feishu.cn">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
+<style>
+:root{
+  --bg:#07070D;
+  --bg-2:#0D0E18;
+  --panel:#12141F;
+  --card:#161827;
+  --card-2:#1B1E30;
+  --line:rgba(148,163,184,.14);
+  --text:#EDEFF7;
+  --text-2:#9CA3B3;
+  --text-3:#6B7280;
+  --cyan:#22D3EE;
+  --violet:#8B5CF6;
+  --grad:linear-gradient(120deg,#22D3EE 0%,#6366F1 50%,#8B5CF6 100%);
+  --radius:16px;
+  --font-d:"Space Grotesk","Noto Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-b:"Noto Sans SC",system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-b);
+  font-weight:300;
+  line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+::selection{background:rgba(99,102,241,.4)}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+h1,h2,h3,.brand{font-family:var(--font-d)}
+/* ---------- 背景网格与光晕 ---------- */
+.bg-grid{
+  position:fixed;inset:0;z-index:-2;
+  background:
+    radial-gradient(900px 500px at 75% -10%,rgba(139,92,246,.18),transparent 60%),
+    radial-gradient(800px 480px at 10% 0%,rgba(34,211,238,.12),transparent 55%),
+    var(--bg);
+}
+.bg-grid::before{
+  content:"";position:absolute;inset:0;
+  background-image:linear-gradient(rgba(148,163,184,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.05) 1px,transparent 1px);
+  background-size:56px 56px;
+  mask-image:radial-gradient(ellipse 70% 50% at 50% 0%,#000 0%,transparent 75%);
+  -webkit-mask-image:radial-gradient(ellipse 70% 50% at 50% 0%,#000 0%,transparent 75%);
+}
+/* ---------- 导航 ---------- */
+nav{
+  position:sticky;top:0;z-index:50;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px clamp(18px,5vw,56px);
+  backdrop-filter:blur(14px);
+  background:rgba(7,7,13,.72);
+  border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;letter-spacing:.3px}
+.brand-mark{width:30px;height:30px;flex:none}
+.nav-links{display:flex;align-items:center;gap:4px}
+.nav-links a{
+  padding:8px 14px;border-radius:10px;font-size:14px;color:var(--text-2);
+  transition:color .2s,background .2s;
+}
+.nav-links a:hover{color:var(--text);background:rgba(148,163,184,.08)}
+.nav-gh{
+  display:inline-flex;align-items:center;gap:8px;margin-left:10px;
+  padding:9px 16px;border-radius:10px;font-size:14px;font-weight:500;color:#fff;
+  background:linear-gradient(120deg,#1e293b,#334155);border:1px solid var(--line);
+  transition:transform .2s,box-shadow .2s;
+}
+.nav-gh:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(99,102,241,.25)}
+.nav-gh svg{width:16px;height:16px}
+.menu-btn{display:none;background:none;border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;color:var(--text)}
+.menu-btn svg{width:20px;height:20px;display:block}
+/* ---------- Hero ---------- */
+.hero{position:relative;padding:clamp(56px,9vw,110px) clamp(18px,5vw,56px) 30px;text-align:center}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:7px 16px;border-radius:999px;font-size:13px;color:var(--text-2);
+  border:1px solid var(--line);background:rgba(22,24,39,.6);
+}
+.hero-badge .dot{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan);animation:pulse 2.2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.hero h1{
+  margin:26px auto 18px;max-width:820px;
+  font-size:clamp(34px,6vw,64px);line-height:1.12;font-weight:700;letter-spacing:-.5px;
+}
+.grad-text{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-sub{max-width:620px;margin:0 auto 40px;color:var(--text-2);font-size:clamp(15px,2vw,18px)}
+/* ---------- 技能徽章环 ---------- */
+.skill-ring{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:720px;margin:0 auto 34px;
+}
+.skill-chip{
+  display:inline-flex;align-items:center;gap:9px;
+  padding:9px 15px;border-radius:999px;cursor:pointer;user-select:none;
+  border:1px solid var(--line);background:rgba(22,24,39,.55);color:var(--text-2);
+  font-size:14px;font-weight:400;transition:all .22s ease;
+}
+.skill-chip svg{width:17px;height:17px;flex:none}
+.skill-chip:hover{border-color:var(--c,#22D3EE);color:var(--text);transform:translateY(-2px)}
+.skill-chip.active{
+  color:#fff;background:rgba(30,32,50,.9);
+  border-color:var(--c,#22D3EE);
+  box-shadow:0 0 0 1px var(--c,#22D3EE),0 8px 26px -6px color-mix(in srgb,var(--c,#22D3EE) 55%,transparent);
+}
+/* ---------- 搜索框 ---------- */
+.search-wrap{max-width:760px;margin:0 auto;position:relative;z-index:5}
+.search-box{
+  display:flex;align-items:center;gap:12px;
+  padding:10px 10px 10px 20px;border-radius:20px;
+  background:rgba(18,20,31,.85);border:1px solid var(--line);
+  backdrop-filter:blur(8px);
+  box-shadow:0 20px 60px -20px rgba(0,0,0,.7);
+  transition:border-color .25s,box-shadow .25s;
+}
+.search-box:focus-within{
+  border-color:rgba(99,102,241,.6);
+  box-shadow:0 0 0 3px rgba(99,102,241,.18),0 20px 60px -20px rgba(0,0,0,.7);
+}
+.search-box svg.search-ic{width:22px;height:22px;color:var(--text-3);flex:none}
+.search-box input{
+  flex:1;background:none;border:none;outline:none;color:var(--text);
+  font-family:var(--font-b);font-size:17px;font-weight:300;min-width:0;padding:8px 0;
+}
+.search-box input::placeholder{color:var(--text-3)}
+.search-btn{
+  flex:none;border:none;cursor:pointer;
+  padding:13px 24px;border-radius:13px;font-size:15px;font-weight:500;color:#fff;
+  background:var(--grad);transition:filter .2s,transform .2s;font-family:var(--font-b);
+}
+.search-btn:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.search-btn:active{transform:translateY(0)}
+.search-btn:disabled{opacity:.55;cursor:not-allowed}
+.search-examples{margin-top:16px;font-size:13px;color:var(--text-3)}
+.search-examples button{background:none;border:none;color:var(--cyan);cursor:pointer;font-size:13px;padding:2px 4px;font-family:var(--font-b)}
+.search-examples button:hover{text-decoration:underline}
+/* ---------- 搜索结果 ---------- */
+.results{
+  max-width:860px;margin:26px auto 0;text-align:left;display:none;
+  border:1px solid var(--line);border-radius:var(--radius);background:rgba(13,14,24,.9);
+  padding:clamp(18px,3vw,30px);
+}
+.results.show{display:block;animation:fadeUp .4s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.results-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.results-title{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:500}
+.results-title svg{width:19px;height:19px;color:var(--cyan)}
+.loading .spinner{
+  width:16px;height:16px;border-radius:50%;border:2px solid rgba(148,163,184,.25);border-top-color:var(--cyan);
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ai-card{
+  padding:18px;border-radius:14px;margin-bottom:16px;
+  background:linear-gradient(150deg,rgba(99,102,241,.14),rgba(34,211,238,.06) 60%);
+  border:1px solid rgba(99,102,241,.25);
+}
+.ai-card h3{display:flex;align-items:center;gap:8px;font-size:15px;margin-bottom:10px}
+.ai-card h3 svg{width:18px;height:18px;color:var(--violet)}
+.ai-card p{color:var(--text-2);font-size:14.5px}
+.prompt-card{
+  padding:16px 18px;border-radius:14px;margin-bottom:16px;border:1px solid var(--line);background:var(--card);
+}
+.prompt-card .pc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:10px}
+.prompt-card .pc-head span{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2);font-weight:400}
+.prompt-card .pc-head svg{width:16px;height:16px;color:var(--cyan)}
+.prompt-text{
+  font-family:"Space Grotesk",ui-monospace,Consolas,monospace;
+  font-size:13px;color:var(--cyan);background:rgba(34,211,238,.06);
+  padding:12px 14px;border-radius:10px;border:1px dashed rgba(34,211,238,.25);line-height:1.6;
+}
+.copy-btn{
+  background:none;border:1px solid var(--line);color:var(--text-2);cursor:pointer;
+  font-size:12.5px;padding:6px 12px;border-radius:8px;font-family:var(--font-b);transition:all .2s;
+}
+.copy-btn:hover{color:var(--cyan);border-color:rgba(34,211,238,.4)}
+.tag-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tag{
+  font-size:12.5px;padding:5px 12px;border-radius:999px;cursor:pointer;
+  border:1px solid rgba(139,92,246,.35);color:#C4B5FD;background:rgba(139,92,246,.08);transition:all .2s;
+}
+.tag:hover{background:rgba(139,92,246,.2)}
+.sources h4{font-size:13px;color:var(--text-2);margin-bottom:12px;font-weight:400;letter-spacing:.3px}
+.src-item{
+  display:flex;gap:12px;padding:13px 0;border-top:1px solid var(--line);
+}
+.src-num{font-family:var(--font-d);font-size:13px;color:var(--text-3);padding-top:2px;width:22px;flex:none}
+.src-item a{font-size:15px;color:var(--cyan);font-weight:500;display:block;margin-bottom:3px}
+.src-item a:hover{text-decoration:underline}
+.src-item p{font-size:13.5px;color:var(--text-2)}
+.src-item .src-meta{font-size:12px;color:var(--text-3);margin-top:5px}
+.results-note{margin-top:16px;font-size:12.5px;color:var(--text-3);border-top:1px solid var(--line);padding-top:12px}
+/* ---------- 通用区块 ---------- */
+.section{padding:clamp(64px,9vw,110px) clamp(18px,5vw,56px)}
+.sec-head{max-width:760px;margin:0 auto 52px;text-align:center}
+.sec-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;font-size:13px;letter-spacing:2px;
+  color:var(--cyan);text-transform:uppercase;margin-bottom:14px;
+}
+.sec-eyebrow::before,.sec-eyebrow::after{content:"";width:26px;height:1px;background:linear-gradient(90deg,transparent,var(--cyan));}
+.sec-eyebrow::after{background:linear-gradient(90deg,var(--cyan),transparent)}
+.sec-head h2{font-size:clamp(28px,4.4vw,44px);font-weight:700;letter-spacing:-.5px;line-height:1.2}
+.sec-head p{color:var(--text-2);margin-top:14px;font-size:clamp(15px,1.8vw,17px)}
+/* ---------- 技能系统 ---------- */
+.skills-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;max-width:1080px;margin:0 auto}
+.skill-card{
+  position:relative;padding:24px 22px;border-radius:var(--radius);
+  background:var(--card);border:1px solid var(--line);cursor:pointer;overflow:hidden;
+  transition:transform .25s,border-color .25s,box-shadow .25s;
+}
+.skill-card::before{
+  content:"";position:absolute;inset:0 0 auto;height:2px;
+  background:linear-gradient(90deg,transparent,var(--c,#22D3EE),transparent);
+  opacity:0;transition:opacity .25s;
+}
+.skill-card:hover{transform:translateY(-5px);border-color:color-mix(in srgb,var(--c,#22D3EE) 45%,transparent);box-shadow:0 16px 40px -18px rgba(0,0,0,.8)}
+.skill-card:hover::before{opacity:1}
+.skill-ic{
+  width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;
+  background:color-mix(in srgb,var(--c,#22D3EE) 14%,transparent);margin-bottom:16px;
+}
+.skill-ic svg{width:24px;height:24px;color:var(--c,#22D3EE)}
+.skill-card h3{font-size:17px;font-weight:600;margin-bottom:6px}
+.skill-card .sk-desc{font-size:13.5px;color:var(--text-2);margin-bottom:10px}
+.skill-card .sk-src{font-size:12px;color:var(--text-3);display:flex;align-items:center;gap:6px}
+.skill-card .sk-src svg{width:13px;height:13px}
+/* ---------- 引擎 demo ---------- */
+.engine-wrap{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:1.05fr .95fr;gap:20px;align-items:start}
+.engine-demo{
+  border:1px solid var(--line);border-radius:var(--radius);background:var(--card);padding:26px;position:relative;
+}
+.engine-demo .ed-label{
+  display:flex;align-items:center;gap:8px;font-size:13px;letter-spacing:1.5px;color:var(--text-3);margin-bottom:18px;text-transform:uppercase;
+}
+.engine-demo .ed-label svg{width:16px;height:16px;color:var(--cyan)}
+.engine-demo textarea{
+  width:100%;min-height:110px;resize:vertical;background:var(--bg-2);border:1px solid var(--line);
+  border-radius:12px;color:var(--text);padding:14px 16px;font-family:var(--font-b);font-size:15px;font-weight:300;outline:none;
+  transition:border-color .2s;
+}
+.engine-demo textarea:focus{border-color:rgba(99,102,241,.6)}
+.engine-demo .ed-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;flex-wrap:wrap}
+.engine-out{
+  margin-top:20px;border-top:1px solid var(--line);padding-top:18px;display:none;
+}
+.engine-out.show{display:block;animation:fadeUp .35s ease}
+.eo-item{margin-bottom:16px}
+.eo-item .eo-t{font-size:12px;letter-spacing:1.2px;color:var(--text-3);text-transform:uppercase;margin-bottom:7px;display:flex;align-items:center;gap:7px}
+.eo-item .eo-t svg{width:14px;height:14px;color:var(--violet)}
+.eo-item .eo-b{font-size:14.5px;color:var(--text-2)}
+.eo-item .eo-b.prompt{font-family:"Space Grotesk",ui-monospace,Consolas,monospace;color:var(--cyan);background:rgba(34,211,238,.06);padding:11px 13px;border-radius:9px;border:1px dashed rgba(34,211,238,.22);font-size:13px}
+.eo-item ul{list-style:none;display:flex;flex-direction:column;gap:6px}
+.eo-item li{font-size:14px;color:var(--text-2);display:flex;gap:9px;align-items:flex-start}
+.eo-item li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--cyan);margin-top:8px;flex:none;box-shadow:0 0 8px var(--cyan)}
+.eo-badge{
+  display:inline-flex;align-items:center;gap:7px;font-size:13px;padding:5px 12px;border-radius:8px;color:#C4B5FD;background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.3);
+}
+.engine-steps{display:flex;flex-direction:column;gap:14px}
+.e-step{display:flex;gap:16px;padding:20px;border-radius:14px;background:var(--card);border:1px solid var(--line);transition:border-color .25s}
+.e-step:hover{border-color:rgba(99,102,241,.35)}
+.e-num{
+  flex:none;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-d);font-weight:600;font-size:15px;color:#fff;background:var(--grad);
+}
+.e-step h3{font-size:16px;font-weight:600;margin-bottom:5px}
+.e-step p{font-size:13.5px;color:var(--text-2)}
+/* ---------- 特性 ---------- */
+.features-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;max-width:1080px;margin:0 auto}
+.feature{display:flex;gap:16px;padding:24px;border-radius:var(--radius);background:var(--card);border:1px solid var(--line)}
+.feature .f-ic{
+  flex:none;width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  background:rgba(34,211,238,.1);
+}
+.feature .f-ic svg{width:22px;height:22px;color:var(--cyan)}
+.feature h3{font-size:16px;font-weight:600;margin-bottom:5px}
+.feature p{font-size:13.5px;color:var(--text-2)}
+.code-block{
+  margin-top:26px;max-width:1080px;margin-left:auto;margin-right:auto;
+  border-radius:14px;background:#0A0B14;border:1px solid var(--line);overflow:hidden;
+}
+.code-head{display:flex;align-items:center;gap:8px;padding:12px 18px;border-bottom:1px solid var(--line)}
+.code-head .c-dot{width:11px;height:11px;border-radius:50%;background:#3a3d52}
+.code-head .c-dot:nth-child(1){background:#EF4444}.code-head .c-dot:nth-child(2){background:#F59E0B}.code-head .c-dot:nth-child(3){background:#10B981}
+.code-body{padding:18px;font-family:"Space Grotesk",ui-monospace,Consolas,monospace;font-size:13px;color:#93C5FD;overflow-x:auto;line-height:1.7}
+.code-body .cm{color:#6B7280}
+/* ---------- 模型 ---------- */
+.models-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:1080px;margin:0 auto}
+.model-card{padding:24px;border-radius:var(--radius);background:var(--card);border:1px solid var(--line);text-align:center}
+.model-card .m-ic{width:50px;height:50px;margin:0 auto 14px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:rgba(99,102,241,.12)}
+.model-card .m-ic svg{width:25px;height:25px;color:var(--violet)}
+.model-card h3{font-size:16px;font-weight:600;margin-bottom:6px}
+.model-card p{font-size:13px;color:var(--text-2)}
+.model-card .m-tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}
+.model-card .m-tags span{font-size:12px;padding:4px 10px;border-radius:999px;background:rgba(148,163,184,.08);color:var(--text-2);border:1px solid var(--line)}
+/* ---------- CTA & Footer ---------- */
+.cta{text-align:center;padding:clamp(70px,10vw,120px) clamp(18px,5vw,56px)}
+.cta h2{font-size:clamp(26px,4vw,40px);font-weight:700;margin-bottom:18px}
+.cta .cta-btn{
+  display:inline-flex;align-items:center;gap:10px;padding:16px 34px;border-radius:14px;font-size:16px;font-weight:500;
+  color:#fff;background:var(--grad);box-shadow:0 18px 50px -14px rgba(99,102,241,.5);transition:transform .2s,box-shadow .2s;
+}
+.cta .cta-btn:hover{transform:translateY(-2px);box-shadow:0 22px 60px -14px rgba(99,102,241,.65)}
+.cta .cta-btn svg{width:19px;height:19px}
+.cta-note{margin-top:16px;font-size:13px;color:var(--text-3)}
+footer{border-top:1px solid var(--line);padding:36px clamp(18px,5vw,56px);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;color:var(--text-3);font-size:13.5px}
+footer .foot-brand{display:flex;align-items:center;gap:9px;color:var(--text-2);font-weight:500}
+footer .foot-brand svg{width:18px;height:18px}
+footer a:hover{color:var(--cyan)}
+/* ---------- Toast ---------- */
+.toast{
+  position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(80px);
+  background:#1E2235;border:1px solid rgba(99,102,241,.4);color:var(--text);
+  padding:12px 22px;border-radius:12px;font-size:14px;z-index:99;
+  opacity:0;transition:all .35s ease;pointer-events:none;box-shadow:0 12px 40px -10px rgba(0,0,0,.8);
+}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+/* ---------- 移动端 ---------- */
+@media(max-width:960px){
+  .skills-grid{grid-template-columns:repeat(2,1fr)}
+  .engine-wrap{grid-template-columns:1fr}
+  .models-grid{grid-template-columns:1fr}
+  .features-grid{grid-template-columns:1fr}
+}
+@media(max-width:720px){
+  .nav-links{display:none;position:absolute;top:62px;left:0;right:0;flex-direction:column;background:rgba(7,7,13,.97);border-bottom:1px solid var(--line);padding:12px 18px 18px;gap:2px}
+  .nav-links.open{display:flex}
+  .nav-links a{padding:13px 14px;font-size:15px}
+  .menu-btn{display:block}
+  .nav-gh{margin:8px 0 0;justify-content:center}
+  .skills-grid{grid-template-columns:1fr}
+  .search-box{flex-direction:column;align-items:stretch;padding:16px}
+  .search-btn{width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+
+<!-- ===== 导航 ===== -->
+<nav>
+  <a class="brand" href="#top">
+    <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="lg-brand" x1="0" y1="0" x2="48" y2="48">
+          <stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#8B5CF6"/>
+        </linearGradient>
+      </defs>
+      <path d="M24 5c-8.3 0-15 6.7-15 15 0 4.7 2.2 8.9 5.6 11.6L11 40l9-4.4c1.3.3 2.6.4 4 .4 8.3 0 15-6.7 15-15S32.3 5 24 5z" fill="url(#lg-brand)" opacity=".16"/>
+      <path d="M24 8a12 12 0 0 0-6.2 22.3L14.6 36l5.3-2.6A12 12 0 1 0 24 8z" fill="url(#lg-brand)" opacity=".9"/>
+      <circle cx="24" cy="20" r="7.5" fill="none" stroke="url(#lg-brand)" stroke-width="2.4"/>
+      <line x1="29.5" y1="25.5" x2="37" y2="33" stroke="url(#lg-brand)" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+    MindSeek
+  </a>
+  <div class="nav-links" id="navLinks">
+    <a href="#search">搜索</a>
+    <a href="#skills">技能</a>
+    <a href="#engine">引擎</a>
+    <a href="#privacy">隐私</a>
+    <a href="#models">模型</a>
+    <a class="nav-gh" href="https://github.com/" target="_blank" rel="noopener">
+      <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.6 0 0 3.6 0 8c0 3.5 2.3 6.5 5.5 7.6.4.1.5-.2.5-.4v-1.4c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.2 1.9.9 2.3.7.1-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.2-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8.6-.2 1.3-.3 2-.3s1.4.1 2 .3c1.5-1 2.2-.8 2.2-.8.5 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.2 0 3.1-1.9 3.8-3.6 4 .3.3.6.8.6 1.6v2.2c0 .2.1.5.5.4C13.7 14.5 16 11.5 16 8c0-4.4-3.6-8-8-8z"/></svg>
+      GitHub
+    </a>
+  </div>
+  <button class="menu-btn" id="menuBtn" aria-label="菜单">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+</nav>
+
+<!-- ===== Hero + 搜索 ===== -->
+<header class="hero" id="top">
+  <span class="hero-badge"><span class="dot"></span>Open Source · Skill-Powered AI Search</span>
+  <h1>Choose Your Skill,<br><span class="grad-text">Master Your Search</span></h1>
+  <p class="hero-sub">MindSeek 是技能驱动的开源 AI 搜索引擎。选择 8 种专业搜索技能之一，让智能提示词引擎把你的问题优化成更好的答案——可本地部署，隐私至上。</p>
+
+  <!-- 技能选择环 -->
+  <div class="skill-ring" id="skillRing"></div>
+
+  <!-- 搜索区 -->
+  <div class="search-wrap" id="search">
+    <div class="search-box">
+      <svg class="search-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21" stroke-linecap="round"/></svg>
+      <input type="text" id="searchInput" placeholder="输入你的问题，例如：什么是机器学习" autocomplete="off">
+      <button class="search-btn" id="searchBtn">搜索</button>
+    </div>
+    <div class="search-examples">试试：<button data-q="什么是机器学习">什么是机器学习</button> · <button data-q="对比 Python 和 JavaScript">对比 Python 和 JavaScript</button> · <button data-q="2026 值得关注的 AI 趋势">2026 值得关注的 AI 趋势</button></div>
+  </div>
+
+  <!-- 结果 -->
+  <div class="results" id="results"></div>
+</header>
+
+<!-- ===== 技能系统 ===== -->
+<section class="section" id="skills">
+  <div class="sec-head">
+    <span class="sec-eyebrow">Skill System</span>
+    <h2>八种技能，覆盖你的每一次搜索</h2>
+    <p>不同的场景需要不同的信息源与提问方式。MindSeek 让搜索技能随场景切换，得到更精准的结果。</p>
+  </div>
+  <div class="skills-grid" id="skillsGrid"></div>
+</section>
+
+<!-- ===== 智能提示词引擎 ===== -->
+<section class="section" id="engine" style="background:linear-gradient(180deg,transparent,rgba(99,102,241,.04),transparent)">
+  <div class="sec-head">
+    <span class="sec-eyebrow">Intelligent Prompt Engine</span>
+    <h2>智能提示词引擎，把问题变成好问题</h2>
+    <p>输入一句大白话，引擎会自动优化成结构化的提示词、推荐最合适的模板，并给出提问建议。</p>
+  </div>
+  <div class="engine-wrap">
+    <div class="engine-demo">
+      <div class="ed-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.7L20 10l-5 3.6L16.5 20 12 16.6 7.5 20 9 13.6 4 10l6.1-1.3z"/></svg>在线体验提示词引擎</div>
+      <textarea id="engineInput" placeholder="试着输入一句话，比如：how to build a website"></textarea>
+      <div class="ed-actions">
+        <button class="search-btn" id="engineBtn" style="padding:11px 20px;font-size:14px">优化提示词</button>
+        <span class="eo-badge" id="tplBadge" style="display:none"></span>
+      </div>
+      <div class="engine-out" id="engineOut"></div>
+    </div>
+    <div class="engine-steps">
+      <div class="e-step">
+        <div class="e-num">01</div>
+        <div><h3>自动优化（Auto-optimize）</h3><p>识别问题意图，把"怎么学 Python"优化成结构化的指导型提示词，让模型给出更高质量的回答。</p></div>
+      </div>
+      <div class="e-step">
+        <div class="e-num">02</div>
+        <div><h3>模板推荐（Template）</h3><p>内置通用研究、代码解释、分步指南、对比分析、内容总结五类模板，按问题自动匹配。</p></div>
+      </div>
+      <div class="e-step">
+        <div class="e-num">03</div>
+        <div><h3>提问建议（Suggestions）</h3><p>检测模糊表达与缺失上下文，提示你如何把问题问得更清楚、更具体。</p></div>
+      </div>
+      <div class="e-step">
+        <div class="e-num">04</div>
+        <div><h3>持续学习（History）</h3><p>从你的搜索模式中学习，让推荐随使用越来越贴合你的习惯。</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 隐私 ===== -->
+<section class="section" id="privacy">
+  <div class="sec-head">
+    <span class="sec-eyebrow">Privacy First</span>
+    <h2>隐私优先，数据属于你自己</h2>
+    <p>MindSeek 从一开始就为隐私而设计。一键本地部署，不追踪、不画像、不共享。</p>
+  </div>
+  <div class="features-grid">
+    <div class="feature">
+      <div class="f-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4v5c0 5-3.4 8.4-8 9-4.6-.6-8-4-8-9V7z"/><path d="M9.5 12l1.8 1.8L15 10"/></svg></div>
+      <div><h3>本地部署</h3><p>通过 Docker 一键自托管，所有数据留在你自己的设备上，不经过任何第三方服务器。</p></div>
+    </div>
+    <div class="feature">
+      <div class="f-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.6"/></svg></div>
+      <div><h3>自托管模型</h3><p>支持 Ollama、LocalAI 等本地大模型，也可对接云端模型，选择权在你。</p></div>
+    </div>
+    <div class="feature">
+      <div class="f-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><circle cx="12" cy="12" r="3"/></svg></div>
+      <div><h3>无追踪无画像</h3><p>不做数据追踪、不做用户画像。你的搜索历史只属于你，可随时清除。</p></div>
+    </div>
+    <div class="feature">
+      <div class="f-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 7V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v3"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M12 12v4M10 14h4"/></svg></div>
+      <div><h3>开源可审计</h3><p>MIT 开源协议，完整代码透明公开，安全与否由你亲自审查，而非听我们承诺。</p></div>
+    </div>
+  </div>
+  <div class="code-block">
+    <div class="code-head"><span class="c-dot"></span><span class="c-dot"></span><span class="c-dot"></span><span style="margin-left:8px;font-size:12px;color:var(--text-3)">docker-compose.yml</span></div>
+    <div class="code-body">git clone https://github.com/<span style="color:#FDE68A">你的用户名</span>/MindSeek.git<br>cd MindSeek<br>cp .env.example .env   <span class="cm"># 填入你的 LLM API Key</span><br>docker-compose up -d    <span class="cm"># 一键启动</span><br><br><span class="cm"># 访问 http://localhost:3000 （前端）</span><br><span class="cm"># 访问 http://localhost:8000/docs （API 文档）</span></div>
+  </div>
+</section>
+
+<!-- ===== 多模型 ===== -->
+<section class="section" id="models">
+  <div class="sec-head">
+    <span class="sec-eyebrow">Multi-Model</span>
+    <h2>多模型支持，任你选择</h2>
+    <p>从云端旗舰模型到本地开源模型，再到国产大模型，MindSeek 都能无缝对接。</p>
+  </div>
+  <div class="models-grid">
+    <div class="model-card">
+      <div class="m-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 6.6L21 8l-5 4 1.6 6.6L12 15l-5.6 3.6L8 12 3 8l6.6-.4z"/></svg></div>
+      <h3>商用云端模型</h3><p>即开即用的旗舰大模型，适合追求最佳效果的生产场景。</p>
+      <div class="m-tags"><span>OpenAI GPT-4</span><span>GPT-3.5</span><span>Anthropic Claude</span><span>Google Gemini</span></div>
+    </div>
+    <div class="model-card">
+      <div class="m-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16" opacity=".6"/><path d="M9 6v12M15 6v12"/></svg></div>
+      <h3>本地开源模型</h3><p>数据不出本机，隐私拉满，免费运行，适合对数据安全敏感的场景。</p>
+      <div class="m-tags"><span>Ollama</span><span>LocalAI</span><span>Llama</span><span>Mistral</span></div>
+    </div>
+    <div class="model-card">
+      <div class="m-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.8 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.8-3.8-9S9.5 5.6 12 3z"/></svg></div>
+      <h3>国产大模型</h3><p>贴合中文语境与国内使用习惯，接入简单便捷。</p>
+      <div class="m-tags"><span>文心一言</span><span>通义千问</span><span>豆包</span><span>DeepSeek</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== CTA ===== -->
+<section class="cta">
+  <h2>开始你的技能搜索之旅</h2>
+  <a class="cta-btn" href="https://github.com/" target="_blank" rel="noopener">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19l-5 2 2-6L3 9l7-1 2-6 2 6 7 1-3 6 2 6-5-2"/></svg>
+    在 GitHub 上 Star 本项目
+  </a>
+  <p class="cta-note">MIT License · 本地部署 · 隐私优先 · 开源可审计</p>
+</section>
+
+<footer>
+  <div class="foot-brand">
+    <svg viewBox="0 0 48 48" fill="none"><path d="M24 8a12 12 0 0 0-6.2 22.3L14.6 36l5.3-2.6A12 12 0 1 0 24 8z" fill="#22D3EE" opacity=".9"/><circle cx="24" cy="20" r="7.5" fill="none" stroke="#8B5CF6" stroke-width="2.4"/><line x1="29.5" y1="25.5" x2="37" y2="33" stroke="#8B5CF6" stroke-width="4" stroke-linecap="round"/></svg>
+    MindSeek
+  </div>
+  <div>© <span id="year"></span> MindSeek · MIT License · The Skill-Powered AI Search Engine</div>
+  <div style="display:flex;gap:16px"><a href="#top">回到顶部</a><a href="https://github.com/" target="_blank" rel="noopener">GitHub</a></div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ 数据 ============ */
+var SKILLS = [
+  {key:'general',name:'通用搜索',desc:'日常问题、新闻与百科知识',src:'Web · News · Wikipedia',color:'#3B82F6',ph:'输入日常问题，例如：今天有什么重要新闻',ex:'为什么天空是蓝色的',
+   ic:'<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>'},
+  {key:'code',name:'代码搜索',desc:'编程问题、框架与开发文档',src:'GitHub · StackOverflow · Docs',color:'#10B981',ph:'输入编程问题，例如：Python 装饰器怎么用',ex:'Python 装饰器是什么',
+   ic:'<path d="M8 7l-4 5 4 5M16 7l4 5-4 5M13.5 4l-3 16"/>'},
+  {key:'academic',name:'学术搜索',desc:'论文、研究与学术资料',src:'arXiv · Scholar · PubMed',color:'#8B5CF6',ph:'输入研究主题，例如：transformer 注意力机制',ex:'Transformer 注意力机制',
+   ic:'<path d="M4 5h10a3 3 0 0 1 3 3v11M4 5v14M4 9h7"/>'},
+  {key:'legal',name:'法律搜索',desc:'法律法规、判例与合规',src:'法律数据库 · 判例',color:'#F59E0B',ph:'输入法律问题，例如：劳动合同试用期规定',ex:'试用期工资规定',
+   ic:'<path d="M12 3v18M5 7l7-3 7 3M5 7v9c0 1.5 1.2 2.4 2 3M19 7v9c0 1.5-1.2 2.4-2 3"/>'},
+  {key:'shopping',name:'购物搜索',desc:'产品研究、比价与评测',src:'电商 · 评测 · 用户评论',color:'#EF4444',ph:'输入想买的东西，例如：千元级机械键盘推荐',ex:'千元机械键盘推荐',
+   ic:'<path d="M6 7h12l1 13H5zM9 10V6a3 3 0 0 1 6 0v4"/>'},
+  {key:'medical',name:'医疗搜索',desc:'健康信息与医学知识',src:'医学期刊 · 健康百科',color:'#06B6D4',ph:'输入健康问题，例如：维生素D缺乏的症状',ex:'维生素D缺乏症状',
+   ic:'<path d="M4 6h16v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM4 10h4M12 10h4"/><path d="M10 18v3M14 18v3M8 21h8"/>'},
+  {key:'travel',name:'旅行搜索',desc:'行程规划与目的地指南',src:'预订平台 · 旅行指南',color:'#EC4899',ph:'输入目的地，例如：广州三天两夜行程',ex:'广州三日游行程',
+   ic:'<path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/>'},
+  {key:'business',name:'商务搜索',desc:'市场研究、行业与财报',src:'金融数据 · 研究报告',color:'#6366F1',ph:'输入行业或公司，例如：新能源行业分析',ex:'新能源行业分析',
+   ic:'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'}
+];
+
+var TEMPLATES = [
+  {id:'general-research',name:'通用研究',tag:'research',kw:['research','study','analyze','investigate','研究','分析','什么是']},
+  {id:'code-explanation',name:'代码解释',tag:'technical',kw:['code','programming','function','api','python','javascript','java','代码','函数']},
+  {id:'step-by-step',name:'分步指南',tag:'instructional',kw:['how to','guide','tutorial','steps','learn','怎么','教程','步骤']},
+  {id:'comparison',name:'对比分析',tag:'analysis',kw:['compare','versus','vs','difference','better','对比','比较','区别']},
+  {id:'summarize',name:'内容总结',tag:'summarization',kw:['summarize','summary','brief','condense','总结','摘要']}
+];
+
+var EXAMPLE_QUERIES = ['什么是机器学习','对比 Python 和 JavaScript','2026 值得关注的 AI 趋势','Transformer 注意力机制'];
+
+/* ============ 渲染技能 ============ */
+var activeSkill = 'general';
+
+function renderSkillRing(){
+  var ring = document.getElementById('skillRing');
+  var html = '';
+  SKILLS.forEach(function(s){
+    html += '<button class="skill-chip'+(s.key===activeSkill?' active':'')+'" data-skill="'+s.key+'" style="--c:'+s.color+'">'
+      + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+s.ic+'</svg>'
+      + s.name +'</button>';
+  });
+  ring.innerHTML = html;
+  ring.querySelectorAll('.skill-chip').forEach(function(el){
+    el.addEventListener('click', function(){ setSkill(el.dataset.skill); });
+  });
+}
+
+function setSkill(key){
+  activeSkill = key;
+  var s = SKILLS.filter(function(x){return x.key===key})[0];
+  document.getElementById('searchInput').placeholder = s.ph;
+  renderSkillRing();
+  // 更新 hero 光晕色
+  var bg = document.querySelector('.bg-grid');
+  bg.style.background = 'radial-gradient(900px 500px at 75% -10%,rgba(139,92,246,.18),transparent 60%),radial-gradient(800px 480px at 10% 0%,rgba(34,211,238,.12),transparent 55%),var(--bg)';
+  showToast('已切换到「'+s.name+'」技能，数据源：'+s.src);
+}
+
+/* ============ 搜索（真实数据源） ============ */
+function searchWikipedia(q, cb){
+  var url = 'https://zh.wikipedia.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(q)+'&format=json&origin=*&srlimit=8&utf8=1';
+  fetch(url).then(function(r){return r.json()}).then(function(d){
+    var items = (d.query && d.query.search) ? d.query.search : [];
+    cb(items);
+  }).catch(function(){ cb(null); });
+}
+
+function fetchExtract(title, cb){
+  var url = 'https://zh.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title);
+  fetch(url).then(function(r){return r.json()}).then(function(d){
+    cb(d && d.extract ? d.extract : '');
+  }).catch(function(){ cb(''); });
+}
+
+function doSearch(){
+  var q = document.getElementById('searchInput').value.trim();
+  if(!q){ showToast('请先输入搜索问题'); return; }
+  var box = document.getElementById('results');
+  box.className = 'results show loading';
+  box.innerHTML =
+    '<div class="results-head"><div class="results-title"><span class="spinner"></span>正在通过 Wikipedia 检索：<span style="color:var(--cyan)">'+escapeHtml(q)+'</span></div></div>'
+    + '<div class="ai-card"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 6.6L21 8l-5 4 1.6 6.6L12 15l-5.6 3.6L8 12 3 8l6.6-.4z"/></svg>AI 正在生成回答…</h3><p>正在汇总实时检索结果，请稍候。</p></div>';
+
+  var skill = SKILLS.filter(function(x){return x.key===activeSkill})[0];
+  // 优化提示词
+  var opt = optimizeQuery(q);
+  var tpl = recommendTemplate(q);
+
+  searchWikipedia(q, function(items){
+    var results = (items || []).slice(0,5);
+    var primary = results[0] ? results[0].title : null;
+    var aiCard = '';
+    var sourcesHtml = '';
+
+    var render = function(extract){
+      aiCard =
+        '<div class="ai-card"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 6.6L21 8l-5 4 1.6 6.6L12 15l-5.6 3.6L8 12 3 8l6.6-.4z"/></svg>AI 回答摘要 · '+skill.name+'</h3>'
+        + '<p>'+(extract ? extract.slice(0,340) : '未能获取到摘要，以下是实时检索到的相关条目。')+'</p></div>';
+      box.innerHTML = '';
+      box.appendChild(elFromHTML(
+        '<div class="results-head"><div class="results-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21" stroke-linecap="round"/></svg>搜索结果：<span style="color:var(--cyan)">'+escapeHtml(q)+'</span></div><span class="eo-badge">'+skill.name+'</span></div>'
+        + aiCard
+        + promptCard(opt, tpl)
+        + sourcesHtml
+        + '<div class="results-note">数据来源：Wikipedia 开放 API 实时检索。GitHub Pages 为纯静态托管，完整 LLM 深度总结需配合后端（docker-compose 一键部署）使用。</div>'
+      ));
+      box.className = 'results show';
+    };
+
+    if(results.length>0){
+      sourcesHtml = '<div class="sources"><h4>来源 · SOURCES</h4>' + results.map(function(it, i){
+        var url = 'https://zh.wikipedia.org/wiki/'+encodeURIComponent(it.title);
+        return '<div class="src-item"><span class="src-num">'+(i+1)+'</span><div><a href="'+url+'" target="_blank" rel="noopener">'+escapeHtml(it.title)+'</a><p>'+escapeHtml((it.snippet||'').replace(/<[^>]+>/g,''))+'</p><div class="src-meta">'+url+'</div></div></div>';
+      }).join('')+'</div>';
+      fetchExtract(primary, render);
+    } else {
+      render('');
+    }
+  });
+}
+
+function promptCard(opt, tpl){
+  return '<div class="prompt-card">'
+    + '<div class="pc-head"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>智能提示词引擎 · 优化后的查询</span>'
+    + '<button class="copy-btn" data-copy="'+escapeHtml(opt)+'">复制提示词</button></div>'
+    + '<div class="prompt-text">'+escapeHtml(opt)+'</div>'
+    + '<div class="tag-row"><span class="tag">推荐模板：'+tpl.name+'</span><span class="tag">分类：'+tpl.tag+'</span></div>'
+    + '</div>';
+}
+
+/* ============ 提示词引擎 ============ */
+function optimizeQuery(q){
+  var s = q.toLowerCase().trim();
+  var rules = [
+    [/^(how to|how do|how can|how should)/, 'Provide a comprehensive guide on: '+q],
+    [/^(what is|what are|define|explain)/, 'Explain in detail with examples: '+q],
+    [/^(compare|difference between|vs|versus)/, 'Provide a detailed comparison: '+q],
+    [/^(best|top|recommend|suggest)/, 'List and explain the best options for: '+q],
+    [/^(why|reason|cause)/, 'Analyze and explain the reasons behind: '+q]
+  ];
+  for(var i=0;i<rules.length;i++){ if(rules[i][0].test(s)) return rules[i][1]; }
+  return 'Provide a comprehensive answer to: '+q;
+}
+
+function recommendTemplate(q){
+  var s = q.toLowerCase(); var best=null, bs=0;
+  TEMPLATES.forEach(function(t){
+    var sc=0;
+    t.kw.forEach(function(k){ if(s.indexOf(k)>=0) sc++; });
+    if(sc>bs){ bs=sc; best=t; }
+  });
+  return best || TEMPLATES[0];
+}
+
+function suggestImprovements(q){
+  var su = [];
+  if(q.length < 10) su.push('Try to be more specific with your question（问题可以更具体一些）');
+  if(!/(what|how|why|when|where|who|什么是|为什么|怎么|如何)/.test(q.toLowerCase())) su.push('Consider starting with a question word（建议用疑问词开头，如 what / how / 为什么）');
+  if(/(something|anything|stuff|things|东西|一些)/.test(q.toLowerCase())) su.push('Replace vague words with specific terms（把模糊词替换成具体词）');
+  return su;
+}
+
+function runEngine(){
+  var q = document.getElementById('engineInput').value.trim();
+  if(!q){ showToast('请先输入一句话'); return; }
+  var opt = optimizeQuery(q);
+  var tpl = recommendTemplate(q);
+  var sug = suggestImprovements(q);
+  document.getElementById('tplBadge').style.display='inline-flex';
+  document.getElementById('tplBadge').textContent = '推荐模板：'+tpl.name+' · '+tpl.tag;
+  var out = document.getElementById('engineOut');
+  out.className='engine-out show';
+  out.innerHTML =
+    '<div class="eo-item"><div class="eo-t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>优化后的提示词</div><div class="eo-b prompt">'+escapeHtml(opt)+'</div></div>'
+    + '<div class="eo-item"><div class="eo-t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>提问建议</div><ul>'+(sug.length?sug.map(function(s){return '<li>'+s+'</li>'}).join(''):'<li>问题表达清晰，无需额外优化</li>')+'</ul></div>';
+}
+
+/* ============ 技能系统卡片 ============ */
+function renderSkillCards(){
+  var g = document.getElementById('skillsGrid');
+  var html = '';
+  SKILLS.forEach(function(s){
+    html += '<div class="skill-card" style="--c:'+s.color+'">'
+      + '<div class="skill-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+s.ic+'</svg></div>'
+      + '<h3>'+s.name+'</h3><div class="sk-desc">'+s.desc+'</div>'
+      + '<div class="sk-src"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.8 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.8-3.8-9S9.5 5.6 12 3z"/></svg>'+s.src+'</div>'
+      + '</div>';
+  });
+  g.innerHTML = html;
+}
+
+/* ============ 工具函数 ============ */
+function escapeHtml(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function elFromHTML(html){
+  var t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild;
+}
+function showToast(msg){
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(function(){ t.classList.remove('show'); }, 2400);
+}
+
+/* ============ 事件绑定 ============ */
+document.getElementById('searchBtn').addEventListener('click', doSearch);
+document.getElementById('searchInput').addEventListener('keydown', function(e){ if(e.key==='Enter') doSearch(); });
+document.getElementById('engineBtn').addEventListener('click', runEngine);
+document.getElementById('menuBtn').addEventListener('click', function(){
+  document.getElementById('navLinks').classList.toggle('open');
+});
+document.querySelectorAll('.search-examples button').forEach(function(b){
+  b.addEventListener('click', function(){ document.getElementById('searchInput').value = b.dataset.q; doSearch(); });
+});
+document.addEventListener('click', function(e){
+  if(e.target.classList && e.target.classList.contains('copy-btn')){
+    var txt = e.target.dataset.copy;
+    if(navigator.clipboard){ navigator.clipboard.writeText(txt); }
+    showToast('已复制优化后的提示词');
+  }
+});
+document.getElementById('year').textContent = new Date().getFullYear();
+
+/* ============ 初始化 ============ */
+renderSkillRing();
+renderSkillCards();
+document.getElementById('searchInput').placeholder = SKILLS[0].ph;
+</script>
+</body>
+</html>
